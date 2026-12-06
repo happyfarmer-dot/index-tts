@@ -1,11 +1,22 @@
 @echo off
 chcp 65001 >nul
-setlocal
+setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 echo ==========================================
 echo   IndexTTS-2.5 One-Click Launcher
 echo ==========================================
+
+:: Parse optional --no-share flag (mobile HTTPS share link is enabled by default)
+set "USE_SHARE=1"
+set "EXTRA_ARGS="
+for %%A in (%*) do (
+    if "%%~A"=="--no-share" (
+        set "USE_SHARE=0"
+    ) else (
+        set "EXTRA_ARGS=!EXTRA_ARGS! %%A"
+    )
+)
 
 :: 1. Ensure uv is installed
 where uv >nul 2>&1
@@ -41,13 +52,34 @@ if not exist ".venv" (
     echo       ^(Run "uv sync --extra webui" manually if you need to update packages.^)
 )
 
+:: Detect LAN IP for same-Wi-Fi mobile access
+set "LAN_IP="
+for /f "tokens=2 delims=:" %%I in ('ipconfig ^| findstr /R /C:"IPv4"') do (
+    if not defined LAN_IP (
+        set "LAN_IP=%%I"
+        set "LAN_IP=!LAN_IP: =!"
+    )
+)
+
 :: 3. Launch WebUI (auto-downloads IndexTTS-2.5 checkpoints & examples on first run)
 echo [3/3] Starting IndexTTS WebUI...
-echo       Once ready, open http://127.0.0.1:7860 in your browser.
+echo       - Local PC:          http://127.0.0.1:7860
+if defined LAN_IP (
+    echo       - Same Wi-Fi Mobile: http://!LAN_IP!:7860
+)
+if "!USE_SHARE!"=="1" (
+    echo       - Mobile Public URL: Wait for the "https://xxxx.gradio.live" link below
+    echo         ^(Works on any mobile browser over 4G/5G or Wi-Fi; pass --no-share to disable^)
+)
 echo       ^(First run will automatically download IndexTTS-2.5 model weights.^)
 echo.
 
-uv run webui.py %*
+if "!USE_SHARE!"=="1" (
+    uv run webui.py --host 0.0.0.0 --share !EXTRA_ARGS!
+) else (
+    uv run webui.py --host 0.0.0.0 !EXTRA_ARGS!
+)
+
 if errorlevel 1 (
     echo.
     echo WebUI exited with an error.
