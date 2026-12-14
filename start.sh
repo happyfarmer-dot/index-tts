@@ -7,12 +7,15 @@ echo "=========================================="
 echo "  IndexTTS-2.5 One-Click Launcher"
 echo "=========================================="
 
-# Parse optional --no-share flag (mobile HTTPS share link is enabled by default)
+# Parse optional --no-share and --pro flags
 USE_SHARE=1
+APP_SCRIPT="easy_webui.py"
 EXTRA_ARGS=()
 for arg in "$@"; do
   if [ "$arg" = "--no-share" ]; then
     USE_SHARE=0
+  elif [ "$arg" = "--pro" ]; then
+    APP_SCRIPT="webui.py"
   else
     EXTRA_ARGS+=("$arg")
   fi
@@ -65,7 +68,7 @@ echo "      (First run will automatically download IndexTTS-2.5 model weights.)"
 echo ""
 
 if [ "$USE_SHARE" -eq 1 ]; then
-  exec uv run webui.py --host 0.0.0.0 --share ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+  exec uv run "$APP_SCRIPT" --host 0.0.0.0 --share ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 else
-  exec uv run webui.py --host 0.0.0.0 ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+  exec uv run "$APP_SCRIPT" --host 0.0.0.0 ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 fi
